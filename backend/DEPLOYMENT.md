@@ -1,6 +1,6 @@
 # VPS deployment
 
-The included `scripts/deploy-vps.sh` targets a fresh Ubuntu 22.04 or 24.04 VPS with `sudo` access.
+The included `scripts/deploy-vps.sh` targets a fresh Ubuntu 22.04, 24.04, or 26.04 VPS with `sudo` access. Ubuntu 26.04 uses MongoDB 9.0; the older supported Ubuntu releases use MongoDB 8.0.
 
 From the backend directory:
 

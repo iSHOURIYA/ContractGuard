@@ -11,7 +11,6 @@ readonly SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 readonly INSTALL_DIR="${INSTALL_DIR:-/opt/contractguard/backend}"
 readonly ENV_FILE="${ENV_FILE:-/etc/contractguard.env}"
 readonly SERVICE_NAME="contractguard"
-readonly MONGO_VERSION="${MONGO_VERSION:-8.0}"
 readonly MONGO_KEYFILE="/etc/mongodb-keyfile"
 
 log() { printf '\n[%s] %s\n' "$(date -u +%H:%M:%S)" "$*"; }
@@ -24,7 +23,13 @@ command -v apt-get >/dev/null || die "This script supports Ubuntu/Debian systems
 
 source /etc/os-release
 [[ "${ID:-}" == "ubuntu" ]] || die "Expected Ubuntu; detected ${ID:-unknown}."
-[[ "${VERSION_ID:-}" == "22.04" || "${VERSION_ID:-}" == "24.04" ]] || die "Expected Ubuntu 22.04 or 24.04; detected ${VERSION_ID:-unknown}."
+case "${VERSION_ID:-}" in
+  22.04|24.04) DEFAULT_MONGO_VERSION="8.0" ;;
+  26.04) DEFAULT_MONGO_VERSION="9.0" ;;
+  *) die "Expected Ubuntu 22.04, 24.04, or 26.04; detected ${VERSION_ID:-unknown}." ;;
+esac
+readonly MONGO_VERSION="${MONGO_VERSION:-${DEFAULT_MONGO_VERSION}}"
+readonly MONGO_MAJOR="${MONGO_VERSION%%.*}"
 
 log "Installing operating-system prerequisites"
 export DEBIAN_FRONTEND=noninteractive
@@ -48,11 +53,11 @@ ln -sfn "$(command -v npx)" /usr/local/bin/npx
 
 log "Installing MongoDB Community Server ${MONGO_VERSION}"
 install -d -m 0755 /etc/apt/keyrings
-curl --fail --silent --show-error --location "https://www.mongodb.org/static/pgp/server-${MONGO_VERSION}.asc" \
-  | gpg --dearmor --yes -o "/etc/apt/keyrings/mongodb-server-${MONGO_VERSION}.gpg"
+curl --fail --silent --show-error --location "https://pgp.mongodb.com/server-${MONGO_MAJOR}.asc" \
+  | gpg --dearmor --yes -o "/etc/apt/keyrings/mongodb-server-${MONGO_MAJOR}.gpg"
 MONGO_ARCH="$(dpkg --print-architecture)"
 cat > "/etc/apt/sources.list.d/mongodb-org-${MONGO_VERSION}.list" <<EOF
-deb [ arch=${MONGO_ARCH} signed-by=/etc/apt/keyrings/mongodb-server-${MONGO_VERSION}.gpg ] https://repo.mongodb.org/apt/ubuntu ${VERSION_CODENAME}/mongodb-org/${MONGO_VERSION} multiverse
+deb [ arch=${MONGO_ARCH} signed-by=/etc/apt/keyrings/mongodb-server-${MONGO_MAJOR}.gpg ] https://repo.mongodb.org/apt/ubuntu ${VERSION_CODENAME}/mongodb-org/${MONGO_VERSION} multiverse
 EOF
 apt-get update
 apt-get install -y mongodb-org
