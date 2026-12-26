@@ -6,3 +6,4 @@ coverage/
 .env.*
 !.env.example
 GenAff-Backup.pem
+ContractGuard.pem
