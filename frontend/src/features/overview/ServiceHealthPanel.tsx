@@ -46,7 +46,9 @@ function StatusRow({
             <p className="mt-1 text-[12px] text-critical leading-snug">
               {errorStatus === 503
                 ? 'MongoDB unavailable (HTTP 503)'
-                : getUserFriendlyErrorMessage(error, 'Service check failed.')}
+                : errorStatus === 401
+                  ? 'Backend returned HTTP 401 on this public health endpoint (check auth middleware order).'
+                  : getUserFriendlyErrorMessage(error, 'Service check failed.')}
             </p>
           )}
         </div>
@@ -61,9 +63,15 @@ function StatusRow({
             <span className="capitalize">{statusText}</span>
           </Badge>
         ) : (
-          <Badge tone="critical">
+          <Badge tone={errorStatus === 401 ? 'warning' : 'critical'}>
             <XCircle className="h-3 w-3" aria-hidden="true" />
-            <span>{errorStatus === 503 ? 'Unavailable' : 'Unreachable'}</span>
+            <span>
+              {errorStatus === 503
+                ? 'Unavailable'
+                : errorStatus === 401
+                  ? 'Auth required'
+                  : 'Unreachable'}
+            </span>
           </Badge>
         )}
       </div>

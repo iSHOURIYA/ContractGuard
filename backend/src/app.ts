@@ -16,13 +16,8 @@ export function createApp(jwtSecret = 'development-only-secret-change-me-please'
   app.use(express.json({ limit: '256kb' }));
   app.use(corsMiddleware(frontendOrigins));
 
-  app.use('/api/v1/auth', createAuthRouter(jwtSecret));
-  app.use('/api/v1/monitors', createMonitorRouter(jwtSecret));
-  app.use('/api/v1', createContractRouter(jwtSecret));
-  app.use('/api/v1', createCheckRouter(jwtSecret));
-  app.use('/api/v1', createIncidentRouter(jwtSecret));
-  app.use('/api/v1', createAnalyticsRouter(jwtSecret));
-
+  // Keep liveness/readiness public. They are used by load balancers, uptime
+  // probes, and the public landing page before a user has a JWT.
   app.get('/api/v1/health/live', (_req, res) => {
     res.json({ success: true, data: { status: 'alive' } });
   });
@@ -31,6 +26,13 @@ export function createApp(jwtSecret = 'development-only-secret-change-me-please'
     const ready = databaseReady();
     res.status(ready ? 200 : 503).json({ success: ready, data: { status: ready ? 'ready' : 'not_ready' } });
   });
+
+  app.use('/api/v1/auth', createAuthRouter(jwtSecret));
+  app.use('/api/v1/monitors', createMonitorRouter(jwtSecret));
+  app.use('/api/v1', createContractRouter(jwtSecret));
+  app.use('/api/v1', createCheckRouter(jwtSecret));
+  app.use('/api/v1', createIncidentRouter(jwtSecret));
+  app.use('/api/v1', createAnalyticsRouter(jwtSecret));
 
   app.use((_req, res) => {
     res.status(404).json({

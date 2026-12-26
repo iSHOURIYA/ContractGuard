@@ -443,8 +443,11 @@ export function useHealthLiveQuery() {
   return useQuery({
     queryKey: healthKeys.live,
     queryFn: ({ signal }) => fetchHealthLive(signal),
-    staleTime: 30_000,
+    staleTime: 60_000,
     retry: false,
+    refetchOnMount: false,
+    refetchOnReconnect: false,
+    refetchOnWindowFocus: false,
   });
 }
 
@@ -452,7 +455,10 @@ export function useHealthReadyQuery() {
   return useQuery({
     queryKey: healthKeys.ready,
     queryFn: ({ signal }) => fetchHealthReady(signal),
-    staleTime: 30_000,
+    staleTime: 60_000,
     retry: false,
+    refetchOnMount: false,
+    refetchOnReconnect: false,
+    refetchOnWindowFocus: false,
   });
 }

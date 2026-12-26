@@ -27,6 +27,7 @@ import {
   useHealthLiveQuery,
   useHealthReadyQuery,
 } from '@/features/monitors/queries';
+import { isApiError } from '@/lib/api/errors';
 import { ASSERTION_OPERATORS } from '@/lib/assertions';
 import { cn } from '@/lib/cn';
 
@@ -175,13 +176,25 @@ function PlatformStatusPill() {
     );
   }
 
+  const authBlocked =
+    (isApiError(live.error) && live.error.status === 401) ||
+    (isApiError(ready.error) && ready.error.status === 401);
+
   return (
     <div
       className="inline-flex items-center gap-2 rounded-full border border-border-subtle bg-surface px-3 py-1 text-[12px] text-text-muted"
-      title="Backend health check could not be completed from this browser origin."
+      title={
+        authBlocked
+          ? 'The backend currently returns HTTP 401 on public /health/* routes. Move health routes before auth middleware.'
+          : 'Backend health check could not be completed from this browser origin.'
+      }
     >
       <Server className="h-3.5 w-3.5 text-text-faint shrink-0" aria-hidden="true" />
-      <span>Backend health probe unavailable from this origin</span>
+      <span>
+        {authBlocked
+          ? 'Health probe requires auth on backend (HTTP 401)'
+          : 'Backend health probe unavailable from this origin'}
+      </span>
     </div>
   );
 }
