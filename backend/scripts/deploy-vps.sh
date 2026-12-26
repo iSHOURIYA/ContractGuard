@@ -12,6 +12,7 @@ readonly INSTALL_DIR="${INSTALL_DIR:-/opt/contractguard/backend}"
 readonly ENV_FILE="${ENV_FILE:-/etc/contractguard.env}"
 readonly SERVICE_NAME="contractguard"
 readonly MONGO_KEYFILE="/etc/mongodb-keyfile"
+readonly DOMAIN="${DOMAIN:-cg.shouriya.tech}"
 
 log() { printf '\n[%s] %s\n' "$(date -u +%H:%M:%S)" "$*"; }
 die() { printf '\nERROR: %s\n' "$*" >&2; exit 1; }
@@ -20,6 +21,7 @@ trap 'die "Deployment failed at line ${LINENO}."' ERR
 
 [[ "${EUID}" -eq 0 ]] || die "Run as root or with sudo."
 command -v apt-get >/dev/null || die "This script supports Ubuntu/Debian systems with apt-get."
+: "${LETSENCRYPT_EMAIL:?Set LETSENCRYPT_EMAIL to the certificate owner email before deploying.}"
 
 source /etc/os-release
 [[ "${ID:-}" == "ubuntu" ]] || die "Expected Ubuntu; detected ${ID:-unknown}."
@@ -34,7 +36,7 @@ readonly MONGO_MAJOR="${MONGO_VERSION%%.*}"
 log "Installing operating-system prerequisites"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
-apt-get install -y ca-certificates curl gnupg openssl rsync
+apt-get install -y ca-certificates curl gnupg openssl rsync nginx certbot python3-certbot-nginx
 
 log "Installing Node.js 24 through nvm"
 export NVM_DIR=/opt/nvm
@@ -187,10 +189,12 @@ fi
 : "${JWT_SECRET:?Missing JWT_SECRET in ${ENV_FILE}}"
 
 MONGODB_URI="mongodb://${MONGODB_APP_USER}:${MONGODB_APP_PASSWORD}@127.0.0.1:27017/contractguard?authSource=contractguard&replicaSet=rs0"
-if grep -q '^MONGODB_URI=' "${ENV_FILE}"; then
-  sed -i "s#^MONGODB_URI=.*#MONGODB_URI=${MONGODB_URI}#" "${ENV_FILE}"
-else
-  printf 'MONGODB_URI=%s\n' "${MONGODB_URI}" >> "${ENV_FILE}"
+# Quote the URI. In particular, the ampersand must not be interpreted as a
+# sed replacement token or a shell operator when the env file is sourced.
+sed -i '/^MONGODB_URI=/d' "${ENV_FILE}"
+printf 'MONGODB_URI="%s"\n' "${MONGODB_URI}" >> "${ENV_FILE}"
+if ! grep -q '^FRONTEND_ORIGINS=' "${ENV_FILE}"; then
+  printf 'FRONTEND_ORIGINS=https://%s\n' "${DOMAIN}" >> "${ENV_FILE}"
 fi
 chmod 0600 "${ENV_FILE}"
 
@@ -251,7 +255,42 @@ done
 curl --fail --silent http://127.0.0.1:4000/api/v1/health/live >/dev/null || die "ContractGuard live health check failed."
 curl --fail --silent http://127.0.0.1:4000/api/v1/health/ready >/dev/null || die "ContractGuard readiness check failed."
 
+log "Configuring Nginx reverse proxy for ${DOMAIN}"
+getent ahostsv4 "${DOMAIN}" >/dev/null || die "${DOMAIN} does not resolve yet. Create its DNS A record pointing to this VPS and retry."
+cat > "/etc/nginx/sites-available/${SERVICE_NAME}" <<EOF
+server {
+    listen 80;
+    listen [::]:80;
+    server_name ${DOMAIN};
+
+    client_max_body_size 1m;
+
+    location / {
+        proxy_pass http://127.0.0.1:4000;
+        proxy_http_version 1.1;
+        proxy_set_header Host \$host;
+        proxy_set_header X-Real-IP \$remote_addr;
+        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto \$scheme;
+        proxy_read_timeout 60s;
+    }
+}
+EOF
+ln -sfn "/etc/nginx/sites-available/${SERVICE_NAME}" "/etc/nginx/sites-enabled/${SERVICE_NAME}"
+rm -f /etc/nginx/sites-enabled/default
+nginx -t
+systemctl enable nginx >/dev/null
+systemctl restart nginx
+
+log "Obtaining or renewing the TLS certificate"
+certbot --nginx --non-interactive --agree-tos --email "${LETSENCRYPT_EMAIL}" \
+  --domains "${DOMAIN}" --redirect
+systemctl reload nginx
+certbot renew --dry-run
+
+curl --fail --silent --show-error "https://${DOMAIN}/api/v1/health/live" >/dev/null || die "Public HTTPS health check failed. Check DNS and VPS firewall rules for ports 80/443."
+
 log "Deployment complete"
 printf 'Service: systemctl status %s\n' "${SERVICE_NAME}"
 printf 'Logs:    journalctl -u %s -f\n' "${SERVICE_NAME}"
-printf 'Health:  curl http://127.0.0.1:4000/api/v1/health/live\n'
+printf 'Health:  curl https://%s/api/v1/health/live\n' "${DOMAIN}"

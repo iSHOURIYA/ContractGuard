@@ -15,6 +15,4 @@ const userSchema = new Schema<UserDocument>({
   passwordHash: { type: String, required: true, select: false },
 }, { timestamps: true });
 
-userSchema.index({ email: 1 }, { unique: true });
-
 export const UserModel = model<UserDocument>('User', userSchema);

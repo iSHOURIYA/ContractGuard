@@ -2,11 +2,15 @@
 
 The included `scripts/deploy-vps.sh` targets a fresh Ubuntu 22.04, 24.04, or 26.04 VPS with `sudo` access. Ubuntu 26.04 uses MongoDB 9.0; the older supported Ubuntu releases use MongoDB 8.0.
 
+Before deployment, create a DNS `A` record for `cg.shouriya.tech` pointing to the VPS public IP. Ports `80` and `443` must be allowed in the VPS/cloud firewall.
+
 From the backend directory:
 
 ```bash
 chmod +x scripts/deploy-vps.sh
-sudo ./scripts/deploy-vps.sh
+sudo DOMAIN=cg.shouriya.tech \
+  LETSENCRYPT_EMAIL=you@example.com \
+  ./scripts/deploy-vps.sh
 ```
 
 The script installs Node.js 24, MongoDB Community Server, and a single-node MongoDB replica set. It enables MongoDB authentication, creates a least-privilege application user, builds the backend, and registers a `systemd` service named `contractguard`.
@@ -21,7 +25,9 @@ Useful overrides:
 sudo INSTALL_DIR=/opt/contractguard/backend MONGO_VERSION=8.0 ./scripts/deploy-vps.sh
 ```
 
-The API listens on port `4000` by default. MongoDB remains bound to localhost and is not exposed to the network.
+The Node.js API listens only on `127.0.0.1:4000`. Nginx exposes it through HTTPS at `https://cg.shouriya.tech`. MongoDB remains bound to localhost and is not exposed to the network. Certbot configures automatic renewal.
+
+The API allows browser requests only from `https://cg.shouriya.tech`. Additional development origins can be configured as a comma-separated `FRONTEND_ORIGINS` value in `/etc/contractguard.env`.
 
 ## Operations
 

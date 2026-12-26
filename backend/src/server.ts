@@ -5,9 +5,9 @@ import { connectDatabase } from './config/database.js';
 async function start(): Promise<void> {
   const env = loadEnv();
   await connectDatabase(env.MONGODB_URI);
-  const app = createApp(env.JWT_SECRET);
-  app.listen(env.PORT, () => {
-    console.log(`ContractGuard API listening on port ${env.PORT}`);
+  const app = createApp(env.JWT_SECRET, env.FRONTEND_ORIGINS);
+  app.listen(env.PORT, '127.0.0.1', () => {
+    console.log(`ContractGuard API listening on 127.0.0.1:${env.PORT}`);
   });
 }
 

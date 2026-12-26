@@ -3,12 +3,14 @@ import { errorHandler } from './common/middleware/error-handler.js';
 import { createAuthRouter } from './modules/auth/auth.routes.js';
 import { createMonitorRouter } from './modules/monitors/monitor.routes.js';
 import { databaseReady } from './config/database.js';
+import { corsMiddleware } from './common/middleware/cors.js';
 
-export function createApp(jwtSecret = 'development-only-secret-change-me-please') {
+export function createApp(jwtSecret = 'development-only-secret-change-me-please', frontendOrigins = 'https://cg.shouriya.tech') {
   const app = express();
 
   app.disable('x-powered-by');
   app.use(express.json({ limit: '256kb' }));
+  app.use(corsMiddleware(frontendOrigins));
 
   app.use('/api/v1/auth', createAuthRouter(jwtSecret));
   app.use('/api/v1/monitors', createMonitorRouter(jwtSecret));
