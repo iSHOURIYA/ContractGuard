@@ -1,0 +1,11 @@
+# Never upload local secrets, personal documents, or agent rules when deploying via Vercel CLI
+.env
+.env.local
+.env.*.local
+node_modules
+dist
+Resume.pdf
+AGENTS.md
+ABOUT_PROJECT.md
+API_DOCUMENTATION.md
+*.log

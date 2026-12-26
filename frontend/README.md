@@ -45,6 +45,22 @@ React + TypeScript + Vite frontend for **ContractGuard**, aligned strictly with 
 | `npm run build` | Type-check and build production bundle to `dist/` |
 | `npm run preview` | Serve the production build locally |
 
+## Deploying to Vercel
+
+This project ships with [vercel.json](./vercel.json) (Vite build, SPA rewrites for React Router deep links, security headers, and immutable `/assets/*` caching) and [.vercelignore](./.vercelignore) (excludes local `.env*`, `Resume.pdf`, and workspace notes from CLI uploads).
+
+1. Import the repository into Vercel. If the frontend lives inside a monorepo, set **Root Directory** to `frontend`.
+2. Confirm build settings (auto-detected from `vercel.json`):
+   - **Framework Preset:** Vite
+   - **Install Command:** `npm ci`
+   - **Build Command:** `npm run build`
+   - **Output Directory:** `dist`
+3. Add the production environment variable in **Project Settings → Environment Variables**:
+   - `VITE_API_BASE_URL` = `https://cgapi.shouriya.tech/api/v1`
+   - *(The client also falls back to `https://cgapi.shouriya.tech/api/v1` in production builds if omitted, and `http://localhost:4000/api/v1` in dev.)*
+4. Attach the custom domain **`cg.shouriya.tech`** in **Project Settings → Domains**.
+   - **Important CORS note:** The production backend only allows browser requests from `https://cg.shouriya.tech`. Default `*.vercel.app` preview URLs will receive `403 CORS_ORIGIN_DENIED` unless added to the backend CORS allowlist.
+
 ## Feature-to-endpoint mapping
 
 Only the exact documented endpoints are called. No cookie credentials are sent; protected requests use `Authorization: Bearer <token>`.

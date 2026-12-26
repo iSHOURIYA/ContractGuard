@@ -3,7 +3,9 @@ import { ApiError } from './errors';
 function normalizeBaseUrl(raw: string | undefined): string {
   const trimmed = raw?.trim();
   if (!trimmed) {
-    return 'http://localhost:4000/api/v1';
+    return import.meta.env.PROD
+      ? 'https://cgapi.shouriya.tech/api/v1'
+      : 'http://localhost:4000/api/v1';
   }
   return trimmed.replace(/\/+$/, '');
 }
