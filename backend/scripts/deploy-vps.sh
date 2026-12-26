@@ -118,9 +118,13 @@ if [[ -f "${ENV_FILE}" ]]; then
   # shellcheck disable=SC1090
   set -a; source "${ENV_FILE}"; set +a
 fi
-if [[ -n "${MONGODB_ADMIN_USER:-}" && -n "${MONGODB_ADMIN_PASSWORD:-}" ]]; then
-  wait_for_authenticated_mongo
+MONGO_AUTH_READY=0
+if [[ -n "${MONGODB_ADMIN_USER:-}" && -n "${MONGODB_ADMIN_PASSWORD:-}" ]] && \
+   mongosh --quiet --host 127.0.0.1 --username "${MONGODB_ADMIN_USER}" --password "${MONGODB_ADMIN_PASSWORD}" --authenticationDatabase admin --eval 'db.adminCommand({ ping: 1 }).ok' >/dev/null 2>&1; then
+  MONGO_AUTH_READY=1
 else
+  # The env file can exist from an interrupted first deployment. In that case
+  # the localhost exception is still needed to create the first admin user.
   wait_for_mongo
 fi
 
@@ -169,7 +173,7 @@ else
   [[ -f "${ENV_FILE}" ]] || die "MongoDB authorization is enabled but ${ENV_FILE} is missing."
   # shellcheck disable=SC1090
   set -a; source "${ENV_FILE}"; set +a
-  wait_for_authenticated_mongo
+  (( MONGO_AUTH_READY == 1 )) || die "MongoDB authorization is enabled, but the credentials in ${ENV_FILE} are invalid."
 fi
 
 : "${MONGODB_ADMIN_USER:?Missing MONGODB_ADMIN_USER in ${ENV_FILE}}"
