@@ -456,7 +456,7 @@ export function OverviewPage() {
                 Auth, monitor lifecycle (edit, activate, pause, resume, manual check), contract capture/approval, check history, incidents, and analytics are wired in the frontend.
               </p>
               <p className="text-[12.5px] text-text-faint leading-relaxed">
-                If any new panel shows <code className="font-mono text-[11.5px]">404 NOT_FOUND</code>, redeploy the updated backend release to activate it. Deployment simulator, password reset, refresh tokens, and pagination remain out of scope.
+                Deployment simulator, password reset, refresh tokens, and server-side pagination are not exposed in the current API specification.
               </p>
             </CardContent>
           </Card>

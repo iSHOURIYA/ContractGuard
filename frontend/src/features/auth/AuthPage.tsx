@@ -155,7 +155,7 @@ export function AuthPage({ initialMode }: AuthPageProps) {
               Know when your API is wrong, even when it returns HTTP 200.
             </h1>
             <p className="text-[14.5px] text-text-muted leading-relaxed">
-              ContractGuard lets engineering teams define endpoint monitoring policies and JSON Pointer response assertions in a structured workspace.
+              Capture baseline response schemas, configure typed JSON Pointer assertions, run checks, and catch silent breaking changes across your REST APIs.
             </p>
           </div>
 
@@ -208,7 +208,7 @@ export function AuthPage({ initialMode }: AuthPageProps) {
               </div>
             </div>
             <div className="border-t border-border-subtle px-4 py-2.5 bg-surface/40 text-[12px] text-text-faint">
-              Automated check execution and contract diffing are planned backend capabilities. Today, configure and manage draft monitors.
+              Illustrative example showing how ContractGuard flags a contract violation on an HTTP 200 response.
             </div>
           </div>
         </div>

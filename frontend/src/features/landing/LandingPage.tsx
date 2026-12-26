@@ -261,14 +261,14 @@ export function LandingPage() {
               </h1>
 
               <p className="text-[15.5px] text-text-muted leading-relaxed">
-                ContractGuard is an API contract integrity and monitoring configuration platform designed and owned by{' '}
+                ContractGuard is an API contract integrity and monitoring platform designed and owned by{' '}
                 <a
                   href="#owner"
                   className="text-text-primary underline decoration-border-strong underline-offset-4 hover:decoration-accent transition-colors"
                 >
                   Shouriya Tayal
                 </a>
-                . Define endpoint policies and typed JSON Pointer assertions today in a clean, truthful workspace built to scale into full contract validation.
+                . Capture baseline JSON schemas, enforce typed assertions, run contract checks, track deduplicated incidents, and inspect availability and latency in one workspace.
               </p>
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -294,7 +294,7 @@ export function LandingPage() {
               </div>
 
               <p className="text-[12.5px] text-text-faint leading-relaxed">
-                Current deployment manages authentication, draft monitor configurations, stored assertion rules, archiving, and backend readiness.
+                Covers authentication, monitor lifecycle, contract capture &amp; approval, check history with violation evidence, deduplicated incidents, analytics, and backend readiness.
               </p>
             </div>
 
@@ -353,14 +353,14 @@ export function LandingPage() {
 
               <div className="border-t border-border-subtle px-4 py-3 bg-surface/50 space-y-1.5 text-[12px]">
                 <p className="text-text-muted">
-                  Future evaluation targets: type change at{' '}
+                  Contract evaluation catches: type change at{' '}
                   <code className="font-mono text-text-primary">/user/id</code>, missing{' '}
                   <code className="font-mono text-text-primary">/user/name</code> and{' '}
                   <code className="font-mono text-text-primary">/user/balance</code>, unexpected{' '}
                   <code className="font-mono text-text-primary">/user/fullName</code>.
                 </p>
                 <p className="text-[11.5px] text-text-faint">
-                  Static diagram illustrating ContractGuard&apos;s product direction — not live check output.
+                  Static diagram illustrating a silent HTTP 200 contract failure — not live check output.
                 </p>
               </div>
             </div>
@@ -412,7 +412,7 @@ export function LandingPage() {
                   Policy-driven thresholds
                 </h3>
                 <p className="text-[13.5px] text-text-muted leading-relaxed">
-                  Every monitor captures explicit check interval, request timeout, latency budget, expected HTTP status code, and consecutive failure/recovery thresholds ready for worker execution.
+                  Every monitor defines explicit check interval, request timeout, latency budget, expected HTTP status code, and consecutive failure/recovery thresholds evaluated on every run.
                 </p>
               </div>
             </div>
@@ -424,10 +424,10 @@ export function LandingPage() {
           <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8 py-16 sm:py-20 space-y-10">
             <div className="max-w-2xl space-y-2.5">
               <h2 className="text-[24px] sm:text-[26px] font-semibold tracking-[-0.02em] text-text-primary">
-                Honest status: available today vs. planned roadmap
+                Platform capabilities &amp; current scope
               </h2>
               <p className="text-[14.5px] text-text-muted leading-relaxed">
-                ContractGuard never simulates check results or fabricates metrics. New monitors are persisted honestly as <code className="font-mono text-[12.5px] text-warning">DRAFT</code> configurations with <code className="font-mono text-[12.5px] text-text-primary">UNKNOWN</code> health until background execution APIs are released.
+                ContractGuard never simulates check results or fabricates metrics. New monitors start as <code className="font-mono text-[12.5px] text-warning">DRAFT</code> with <code className="font-mono text-[12.5px] text-text-primary">UNKNOWN</code> health until you capture and approve a baseline contract to activate monitoring.
               </p>
             </div>
 
@@ -454,9 +454,9 @@ export function LandingPage() {
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="text-[16px] font-semibold text-text-primary flex items-center gap-2">
                     <Clock className="h-4.5 w-4.5 text-text-faint shrink-0" aria-hidden="true" />
-                    Planned backend roadmap
+                    Not currently exposed
                   </h3>
-                  <Badge tone="neutral">Future phase</Badge>
+                  <Badge tone="neutral">Out of scope</Badge>
                 </div>
                 <ul className="space-y-2.5 text-[13.5px] text-text-muted">
                   {ROADMAP_CAPABILITIES.map((item) => (
@@ -703,10 +703,10 @@ export function LandingPage() {
           <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8 py-12 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
             <div className="space-y-1 max-w-xl">
               <h2 className="text-[20px] font-semibold tracking-[-0.015em] text-text-primary">
-                Ready to configure your first API monitor?
+                Ready to guard your APIs against silent breaking changes?
               </h2>
               <p className="text-[13.5px] text-text-muted">
-                Create an account to save draft GET monitors, policy thresholds, and typed JSON Pointer assertion rules.
+                Create an account to configure monitors, approve baseline contracts, run checks, and track incidents.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2.5 shrink-0">

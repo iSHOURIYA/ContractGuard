@@ -190,8 +190,8 @@ All monitor endpoints require authentication. Every query is scoped to the authe
 | State | Meaning |
 |---|---|
 | `DRAFT` | Created but not activated for monitoring |
-| `ACTIVE` | Reserved for the future monitoring flow |
-| `PAUSED` | Reserved for the future pause flow |
+| `ACTIVE` | Actively monitored with an approved contract |
+| `PAUSED` | Monitoring paused; scheduling leases cleared |
 | `ARCHIVED` | Soft-deleted and excluded from normal lists |
 
 ## Monitor health values
@@ -503,21 +503,6 @@ The response includes executed checks, sampled availability percentage, contract
 
 ---
 
-# Future endpoints
-
-The following are still not implemented:
-
-Do not call these routes from the frontend until they are implemented:
-
-```text
-PATCH  /monitors/:id
-POST   /monitors/:id/pause
-POST   /monitors/:id/resume
-POST   /monitors/:id/check
-```
-
----
-
 # Health API
 
 ## Liveness
@@ -554,16 +539,18 @@ Returns `200` when MongoDB is connected and `503` when it is unavailable.
 
 # Frontend integration flow
 
-1. Register or login.
-2. Store the returned token in frontend application state.
+1. Register or login (`POST /auth/register`, `POST /auth/login`).
+2. Store the returned Bearer JWT in frontend application state (tab-scoped `sessionStorage` for refresh restoration).
 3. Send `Authorization: Bearer <token>` on protected requests.
-4. Call `/auth/me` on application startup.
-5. Call `/monitors` to load the dashboard.
-6. Call `POST /monitors` to create a draft monitor.
-7. Call `GET /monitors/:id` for details.
-8. Call `DELETE /monitors/:id` to archive a monitor.
-9. On `401`, clear the token and redirect to login.
-10. On `503`, show a temporary backend-unavailable state.
+4. Call `GET /auth/me` on application startup to validate the session.
+5. Call `GET /monitors`, `GET /analytics/overview`, and `GET /incidents` to populate the dashboard.
+6. Call `POST /monitors` to create a draft monitor, or `PATCH /monitors/:id` to update configuration.
+7. Capture a baseline schema with `POST /monitors/:id/contracts/capture` and approve it with `POST /contracts/:id/approve` (activates the monitor).
+8. Use `POST /monitors/:id/pause`, `POST /monitors/:id/resume`, `POST /monitors/:id/activate`, and `POST /monitors/:id/check` for lifecycle control and manual checks.
+9. Inspect check history via `GET /monitors/:id/checks?limit=50` and `GET /checks/:id`, and acknowledge incidents via `POST /incidents/:id/acknowledge`.
+10. Call `DELETE /monitors/:id` to archive a monitor.
+11. On protected-request `401`, clear the token and query cache and redirect to login.
+12. On `503`, show a temporary backend-unavailable state.
 
 ## Minimal TypeScript client
 

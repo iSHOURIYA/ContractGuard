@@ -94,10 +94,10 @@ Only the exact documented endpoints are called. No cookie credentials are sent; 
 
 ## Known current API limitations
 
-The frontend intentionally avoids fake data, simulated logs, or inactive controls for unimplemented backend features:
+The frontend intentionally avoids fake data, simulated logs, or inactive controls for features not exposed by the backend:
 
-- Monitor edits (`PATCH /monitors/:id`), pause, resume, and manual checks
-- Scheduled check execution, check history, and latency/uptime/compliance charts
-- Contract capture, approval, versioning, and violation evidence views
-- Incident lifecycle management and analytics
-- Password reset, token refresh endpoints, and server-side pagination/filtering
+- Deployment simulator APIs
+- Password reset and token refresh endpoints
+- Server-side pagination and filtering on monitor lists
+- HTTP methods beyond `GET`
+- Profile editing, billing, and organization management

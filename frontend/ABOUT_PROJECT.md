@@ -57,18 +57,18 @@ The product owner has provided documentation for a deployed backend. The followi
 | Configure assertion rules during creation | Available as stored configuration |
 | Configure interval, timeout, expected status, latency and failure/recovery thresholds | Available as stored configuration |
 | Service liveness and database readiness | Available |
-| Edit monitor | Not implemented |
-| Activate, pause, resume or manually check monitor | Not implemented / future monitoring flow |
-| Capture, approve, version or validate contracts | Not exposed |
-| Execute scheduled checks | Not exposed |
-| Check history, violation evidence, latency history | Not exposed |
-| Incident management and recovery | Not exposed |
-| Analytics and deployment simulator | Not exposed |
+| Edit monitor (`PATCH /monitors/:id`) | Available |
+| Activate, pause, resume, and manually check monitor | Available |
+| Capture, list, inspect, and approve contracts | Available |
+| Check history and violation evidence | Available (30-day TTL retention) |
+| Incident management and acknowledgement | Available |
+| Account and monitor analytics | Available |
+| Deployment simulator | Not exposed |
 | Password reset, refresh tokens, server pagination/filtering | Not exposed |
 
-New monitors start with lifecycle state `DRAFT` and health `UNKNOWN`. The existence of status fields, scheduling fields, assertion settings or contract IDs in a monitor document does not establish that the corresponding execution workflow is available.
+New monitors start with lifecycle state `DRAFT` and health `UNKNOWN`. Capturing a baseline contract stores a `DRAFT` version without altering active monitoring; approving a contract runs in a MongoDB transaction, supersedes the previous version, and activates scheduled monitoring.
 
-**Frontend priority:** deliver a polished and functional monitor management experience against today's API, with a structure that can accommodate monitoring, contracts, checks and incidents once real endpoints are supplied.
+**Frontend priority:** deliver a polished end-to-end API contract integrity experience covering monitor lifecycle, contract capture/approval, check investigation (highlighting HTTP 200 vs. contract failure), deduplicated incidents, and real analytics.
 
 ## 3. Product concepts
 
