@@ -197,7 +197,9 @@ chown -R root:root "${INSTALL_DIR}"
 
 log "Installing dependencies and building the API"
 cd "${INSTALL_DIR}"
-npm ci
+# NODE_ENV=production is loaded from the deployment environment, so explicitly
+# include build-time dependencies such as TypeScript during this step.
+npm ci --include=dev
 npm run build
 npm prune --omit=dev
 
