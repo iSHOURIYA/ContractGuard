@@ -126,6 +126,10 @@ else
   # The env file can exist from an interrupted first deployment. In that case
   # the localhost exception is still needed to create the first admin user.
   wait_for_mongo
+  if [[ -n "${MONGODB_ADMIN_USER:-}" && -n "${MONGODB_ADMIN_PASSWORD:-}" ]] && \
+     mongosh --quiet --host 127.0.0.1 --username "${MONGODB_ADMIN_USER}" --password "${MONGODB_ADMIN_PASSWORD}" --authenticationDatabase admin --eval 'db.adminCommand({ ping: 1 }).ok' >/dev/null 2>&1; then
+    MONGO_AUTH_READY=1
+  fi
 fi
 
 if ! grep -Eq '^  authorization: enabled$' "${MONGO_CONFIG}"; then
