@@ -57,32 +57,34 @@ const SAMPLE_CREATE_PAYLOAD = `{
 
 const LIVE_CAPABILITIES = [
   'User registration, sign in, and 1-hour Bearer JWT authentication',
-  'Session validation and account inspection via GET /auth/me',
-  'Create draft GET monitors with documented policy thresholds',
-  'Store up to 50 typed JSON Pointer assertion rules per monitor',
-  'List, locally search/filter/sort, inspect, and archive owned monitors',
-  'ContractGuard backend process liveness and MongoDB readiness checks',
+  'Create, edit (PATCH), inspect, archive, activate, pause, and resume monitors',
+  'Capture DRAFT JSON schemas from live GET responses and approve contract versions',
+  'Run synchronous manual checks and inspect HTTP 200 vs. contract failure evidence',
+  'Deduplicated incident tracking with acknowledge workflow (OPEN / ACKNOWLEDGED / RESOLVED)',
+  'Account & monitor analytics (checks, availability %, compliance %, avg & p95 latency)',
 ];
 
 const ROADMAP_CAPABILITIES = [
-  'Scheduled background monitoring worker and check execution',
-  'Contract baseline capture, approval, and version history',
-  'HTTP 200 vs. contract violation investigation with diff evidence',
-  'Timestamped latency, uptime, and compliance metrics',
-  'Incident lifecycle management, acknowledgements, and recovery',
-  'Monitor updates (PATCH), pause/resume, manual checks, and pagination',
+  'Deployment simulator APIs',
+  'Password reset and token refresh endpoints',
+  'Server-side pagination and filtering on monitor lists',
+  'Multi-method HTTP requests beyond GET',
 ];
 
 const ENDPOINT_SUMMARY = [
-  { method: 'POST', path: '/auth/register', desc: 'Create account & issue JWT' },
-  { method: 'POST', path: '/auth/login', desc: 'Authenticate & issue JWT' },
-  { method: 'GET', path: '/auth/me', desc: 'Validate session & fetch profile' },
-  { method: 'GET', path: '/monitors', desc: 'List non-archived monitors (newest first)' },
-  { method: 'POST', path: '/monitors', desc: 'Create DRAFT monitor configuration' },
-  { method: 'GET', path: '/monitors/:id', desc: 'Fetch monitor configuration by _id' },
-  { method: 'DELETE', path: '/monitors/:id', desc: 'Soft-delete (archive) monitor' },
-  { method: 'GET', path: '/health/live', desc: 'ContractGuard API process liveness' },
-  { method: 'GET', path: '/health/ready', desc: 'MongoDB database readiness' },
+  { method: 'POST', path: '/auth/register & /auth/login', desc: 'Account auth & 1h Bearer JWT' },
+  { method: 'GET', path: '/auth/me', desc: 'Session validation & profile' },
+  { method: 'GET', path: '/monitors', desc: 'List non-archived monitors' },
+  { method: 'POST', path: '/monitors', desc: 'Create DRAFT monitor' },
+  { method: 'PATCH', path: '/monitors/:id', desc: 'Update monitor & nested config' },
+  { method: 'POST', path: '/monitors/:id/{activate,pause,resume,check}', desc: 'Monitor lifecycle & manual check' },
+  { method: 'POST', path: '/monitors/:id/contracts/capture', desc: 'Capture DRAFT JSON schema' },
+  { method: 'POST', path: '/contracts/:id/approve', desc: 'Approve contract & activate monitor' },
+  { method: 'GET', path: '/monitors/:id/checks & /checks/:id', desc: 'Check history & violation detail' },
+  { method: 'GET', path: '/incidents & /incidents/:id', desc: 'List & inspect incidents' },
+  { method: 'POST', path: '/incidents/:id/acknowledge', desc: 'Acknowledge open incident' },
+  { method: 'GET', path: '/analytics/overview & /monitors/:id/analytics', desc: 'Availability, compliance & latency' },
+  { method: 'GET', path: '/health/live & /health/ready', desc: 'Process liveness & DB readiness' },
 ];
 
 const OWNER_STACK = [

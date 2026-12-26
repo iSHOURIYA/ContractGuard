@@ -23,4 +23,23 @@ describe('contract engines', () => {
   it('rejects excessive nesting', () => {
     expect(() => inferSchema({ value: { value: { value: 1 } } }, { maxDepth: 1 })).toThrow(RangeError);
   });
+
+  it('validates nested anyOf alternatives instead of only top-level types', () => {
+    const schema = { anyOf: [{ type: 'object', properties: { id: { type: 'number' } }, required: ['id'] }, { type: 'array', items: { type: 'string' } }] } as const;
+    const violations = compareResponse(schema, { id: 'wrong' });
+    expect(violations[0]?.path).toBe('/id');
+    expect(violations[0]?.code).toBe('TYPE_CHANGED');
+  });
+
+  it('escapes JSON Pointer path segments', () => {
+    const schema = inferSchema({ 'a/b~c': 1 });
+    const violations = compareResponse(schema, {});
+    expect(violations[0]?.path).toBe('/a~1b~0c');
+  });
+
+  it('supports heterogeneous array items', () => {
+    const schema = inferSchema([1, 'two']);
+    expect(compareResponse(schema, [2, 'three'])).toHaveLength(0);
+    expect(compareResponse(schema, [true])).toHaveLength(1);
+  });
 });

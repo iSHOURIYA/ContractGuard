@@ -130,6 +130,132 @@ export interface CreateMonitorPayload {
   assertions?: MonitorAssertion[];
 }
 
+export interface UpdateMonitorPayload {
+  name?: string;
+  description?: string;
+  request?: {
+    url?: string;
+    method?: 'GET';
+  };
+  config?: Partial<MonitorPolicyConfig>;
+  assertions?: MonitorAssertion[];
+}
+
+// --- Contracts ---
+
+export type KnownContractStatus = 'DRAFT' | 'APPROVED' | 'SUPERSEDED';
+export type ContractStatus = KnownContractStatus | (string & {});
+
+export interface ContractRecord {
+  _id?: string;
+  id?: string;
+  monitorId?: string;
+  version?: number;
+  status: ContractStatus;
+  schema?: Record<string, unknown> | unknown;
+  jsonSchema?: Record<string, unknown> | unknown;
+  sourceHttpStatus?: number;
+  capturedAt?: string;
+  approvedAt?: string | null;
+  supersededAt?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+  [key: string]: unknown;
+}
+
+// --- Check history & violations ---
+
+export type KnownCheckOutcome = 'PASS' | 'WARNING' | 'FAIL' | 'ERROR';
+export type CheckOutcome = KnownCheckOutcome | (string & {});
+
+export type CheckTrigger = 'MANUAL' | 'SCHEDULED' | (string & {});
+
+export interface CheckViolation {
+  code?: string;
+  type?: string;
+  path?: string;
+  pointer?: string;
+  message?: string;
+  expected?: unknown;
+  observed?: unknown;
+  actual?: unknown;
+  severity?: string;
+  ruleId?: string;
+  [key: string]: unknown;
+}
+
+export interface CheckResult {
+  _id?: string;
+  id?: string;
+  runId?: string;
+  monitorId?: string;
+  contractId?: string | null;
+  contractVersion?: number | null;
+  outcome: CheckOutcome;
+  httpStatus?: number | null;
+  latencyMs?: number | null;
+  responseSizeBytes?: number | null;
+  availabilityPassed?: boolean | null;
+  contractPassed?: boolean | null;
+  assertionsPassed?: boolean | null;
+  latencyPassed?: boolean | null;
+  violations?: CheckViolation[];
+  errorMessage?: string | null;
+  errorCode?: string | null;
+  trigger?: CheckTrigger;
+  checkedAt?: string;
+  createdAt?: string;
+  [key: string]: unknown;
+}
+
+// --- Incidents ---
+
+export type KnownIncidentStatus = 'OPEN' | 'ACKNOWLEDGED' | 'RESOLVED';
+export type IncidentStatus = KnownIncidentStatus | (string & {});
+
+export interface IncidentRecord {
+  _id?: string;
+  id?: string;
+  monitorId?: string;
+  monitorName?: string;
+  contractId?: string | null;
+  contractVersion?: number | null;
+  status: IncidentStatus;
+  title?: string;
+  summary?: string;
+  message?: string;
+  violationCode?: string;
+  code?: string;
+  path?: string;
+  normalizedPath?: string;
+  severity?: string;
+  occurrenceCount?: number;
+  occurrences?: number;
+  firstSeenAt?: string;
+  lastSeenAt?: string;
+  openedAt?: string;
+  acknowledgedAt?: string | null;
+  resolvedAt?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+  [key: string]: unknown;
+}
+
+// --- Analytics ---
+
+export type AnalyticsPayload = Record<string, unknown>;
+
+export interface NormalizedAnalytics {
+  executedChecks: number | null;
+  availabilityPct: number | null;
+  contractCompliancePct: number | null;
+  avgLatencyMs: number | null;
+  p95LatencyMs: number | null;
+  openIncidents: number | null;
+  windowLabel: string | null;
+  raw: AnalyticsPayload;
+}
+
 export interface HealthLiveData {
   status: string;
 }

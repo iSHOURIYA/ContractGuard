@@ -41,6 +41,24 @@ export function formatDurationMs(ms: number): string {
   return `${ms.toLocaleString()} ms`;
 }
 
+export function formatLatencyCompact(ms: number | null | undefined): string {
+  if (ms === null || ms === undefined || !Number.isFinite(ms)) return '—';
+  return `${Math.round(ms).toLocaleString()} ms`;
+}
+
+export function formatPercent(value: number | null | undefined): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) return '—';
+  const rounded = Number.isInteger(value) ? value.toString() : value.toFixed(1);
+  return `${rounded}%`;
+}
+
+export function formatBytes(bytes: number | null | undefined): string {
+  if (bytes === null || bytes === undefined || !Number.isFinite(bytes)) return '—';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
 export function formatRelativeTime(iso: string | null | undefined): string {
   if (!iso) return '—';
   const date = new Date(iso);

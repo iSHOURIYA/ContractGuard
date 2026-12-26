@@ -359,7 +359,153 @@ This is a soft delete. The monitor remains in MongoDB, changes to `ARCHIVED`, an
 
 Responses: `200`, `400 INVALID_ID`, or `404 MONITOR_NOT_FOUND`.
 
-## Not implemented yet
+## Monitor lifecycle
+
+```http
+PATCH /monitors/:id
+POST  /monitors/:id/activate
+POST  /monitors/:id/pause
+POST  /monitors/:id/resume
+POST  /monitors/:id/check
+```
+
+All require authentication. `PATCH` accepts any non-empty subset of the create fields and merges nested `config` values with the existing configuration.
+
+`POST /monitors/:id/activate` and `POST /monitors/:id/resume` require an approved contract and set `state` to `ACTIVE`.
+
+`POST /monitors/:id/pause` sets `state` to `PAUSED` and clears scheduling leases.
+
+`POST /monitors/:id/check` runs a synchronous manual check and returns `201` with the persisted check result. It requires an approved contract.
+
+---
+
+# Contract API
+
+## Capture a contract candidate
+
+```http
+POST /monitors/:id/contracts/capture
+Authorization: Bearer <token>
+```
+
+The backend safely executes the monitor's GET request, requires the expected HTTP status, infers a JSON schema, and stores a `DRAFT` contract. Capturing never changes the active contract automatically.
+
+## List contracts
+
+```http
+GET /monitors/:id/contracts
+Authorization: Bearer <token>
+```
+
+Returns all contract versions for the owned monitor, newest first.
+
+## Get contract
+
+```http
+GET /contracts/:id
+Authorization: Bearer <token>
+```
+
+## Approve contract
+
+```http
+POST /contracts/:id/approve
+Authorization: Bearer <token>
+```
+
+Approval runs in a MongoDB transaction. The selected draft becomes `APPROVED`, the previous approved version becomes `SUPERSEDED`, and the monitor becomes `ACTIVE` with `nextRunAt` set immediately.
+
+---
+
+# Check history API
+
+## List monitor checks
+
+```http
+GET /monitors/:id/checks?limit=50
+Authorization: Bearer <token>
+```
+
+`limit` defaults to 50 and is capped at 100. Check records are retained for 30 days through a MongoDB TTL index.
+
+## Get check
+
+```http
+GET /checks/:id
+Authorization: Bearer <token>
+```
+
+Check outcomes are `PASS`, `WARNING`, `FAIL`, or `ERROR`.
+
+```json
+{
+  "success": true,
+  "data": {
+    "runId": "uuid",
+    "outcome": "FAIL",
+    "httpStatus": 200,
+    "latencyMs": 142,
+    "responseSizeBytes": 284,
+    "availabilityPassed": true,
+    "contractPassed": false,
+    "assertionsPassed": true,
+    "latencyPassed": true,
+    "violations": [],
+    "trigger": "MANUAL",
+    "checkedAt": "2026-12-27T08:00:00.000Z"
+  }
+}
+```
+
+Raw response bodies are never stored.
+
+---
+
+# Incident API
+
+## List incidents
+
+```http
+GET /incidents
+GET /monitors/:id/incidents
+GET /incidents/:id
+Authorization: Bearer <token>
+```
+
+## Acknowledge incident
+
+```http
+POST /incidents/:id/acknowledge
+Authorization: Bearer <token>
+```
+
+Incident statuses are `OPEN`, `ACKNOWLEDGED`, and `RESOLVED`. Repeated failures with the same monitor, contract version, violation code, and normalized path are deduplicated.
+
+---
+
+# Analytics API
+
+## Account overview
+
+```http
+GET /analytics/overview
+Authorization: Bearer <token>
+```
+
+## Monitor analytics
+
+```http
+GET /monitors/:id/analytics
+Authorization: Bearer <token>
+```
+
+The response includes executed checks, sampled availability percentage, contract compliance percentage, average latency, p95 latency, and account-level open incident count where applicable.
+
+---
+
+# Future endpoints
+
+The following are still not implemented:
 
 Do not call these routes from the frontend until they are implemented:
 
@@ -455,12 +601,6 @@ async function apiRequest<T>(
 
 Not currently exposed:
 
-- Contract capture or approval APIs
-- Scheduled monitoring execution
-- Check history
-- Incident APIs
-- Analytics APIs
 - Deployment simulator APIs
-- Monitor update/pause/resume APIs
 - Password reset or refresh tokens
 - Pagination

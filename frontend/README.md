@@ -72,9 +72,15 @@ Only the exact documented endpoints are called. No cookie credentials are sent; 
 | Sign in | `POST /auth/login` | Stores JWT & user (`id`), handles `401 INVALID_CREDENTIALS` |
 | Session validation & Account | `GET /auth/me` | Validates session on load/refresh; read-only profile display |
 | Overview KPIs (`/dashboard`) & Monitors list | `GET /monitors` | Unpaginated newest-first array excluding archived monitors; local search/filter/sort only |
+| Overview & Monitor analytics | `GET /analytics/overview`, `GET /monitors/:id/analytics` | Executed checks, availability %, contract compliance %, avg/p95 latency, open incidents |
 | Create draft monitor | `POST /monitors` | Exact payload with `GET`, policy thresholds, and typed JSON Pointer assertions |
-| Monitor detail | `GET /monitors/:id` | Uses URL-encoded MongoDB `_id`; tolerates direct URL access to owned archived monitors |
+| Monitor detail | `GET /monitors/:id` | Uses URL-encoded MongoDB `_id`; tabs for Overview/Policy, Contracts, Checks, and Incidents |
+| Edit monitor | `PATCH /monitors/:id` | Shared form updating name, description, request URL, nested config, and assertions |
+| Monitor lifecycle & manual check | `POST /monitors/:id/{activate,pause,resume,check}` | Activate/resume/check require an approved contract |
 | Archive monitor | `DELETE /monitors/:id` | Confirmation dialog; waits for backend success before refreshing queries |
+| Contracts | `POST /monitors/:id/contracts/capture`, `GET /monitors/:id/contracts`, `GET /contracts/:id`, `POST /contracts/:id/approve` | Capture draft JSON schema, inspect versions, approve in transaction to activate monitor |
+| Check history & investigation | `GET /monitors/:id/checks?limit=50`, `GET /checks/:id` | Highlights silent HTTP 200 contract breaks and violation evidence |
+| Incidents | `GET /incidents`, `GET /monitors/:id/incidents`, `GET /incidents/:id`, `POST /incidents/:id/acknowledge` | Deduplicated failure tracking and acknowledgement workflow |
 | API liveness status | `GET /health/live` | Explicitly labeled as ContractGuard backend process status |
 | DB readiness status | `GET /health/ready` | Explicitly labeled as MongoDB readiness (`503` shows unavailable state) |
 

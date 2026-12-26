@@ -1,6 +1,6 @@
 import {
+  Activity,
   ArrowRight,
-  FileEdit,
   HelpCircle,
   Info,
   Plus,
@@ -9,8 +9,10 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { PageHeader } from '@/components/layout/PageHeader';
+import { EndpointErrorState } from '@/components/status/EndpointErrorState';
 import {
   HealthBadge,
+  IncidentStatusBadge,
   LifecycleBadge,
   MethodBadge,
 } from '@/components/status/MonitorBadges';
@@ -24,19 +26,32 @@ import {
   CardTitle,
 } from '@/components/ui/Card';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { AnalyticsMetricsGrid } from '@/features/analytics/AnalyticsMetricsGrid';
 import { useAuth } from '@/features/auth/AuthContext';
-import { useMonitorsQuery } from '@/features/monitors/queries';
+import {
+  useIncidentsQuery,
+  useMonitorsQuery,
+  useOverviewAnalyticsQuery,
+} from '@/features/monitors/queries';
 import {
   formatValidationDetails,
   getUserFriendlyErrorMessage,
   isApiError,
 } from '@/lib/api/errors';
+import {
+  getIncidentCode,
+  getIncidentId,
+  getIncidentLastSeenAt,
+  getIncidentPath,
+} from '@/lib/api/normalize';
 import { formatRelativeTime, getDisplayHost } from '@/lib/format';
 import { ServiceHealthPanel } from './ServiceHealthPanel';
 
 export function OverviewPage() {
   const { user } = useAuth();
   const { data: monitors, isLoading, isError, error, refetch, isFetching } = useMonitorsQuery();
+  const analyticsQuery = useOverviewAnalyticsQuery();
+  const incidentsQuery = useIncidentsQuery();
 
   const items = monitors ?? [];
   const totalCount = items.length;
@@ -46,21 +61,28 @@ export function OverviewPage() {
   const pausedCount = items.filter((m) => m.state.toUpperCase() === 'PAUSED').length;
   const allDrafts = totalCount > 0 && draftCount === totalCount;
   const recentMonitors = items.slice(0, 6);
+  const recentIncidents = (incidentsQuery.data ?? []).slice(0, 4);
 
   const errorRequestId = isApiError(error) ? error.requestId : undefined;
   const errorDetails = isApiError(error) ? formatValidationDetails(error.details) : [];
+
+  const handleRefreshAll = () => {
+    void refetch();
+    void analyticsQuery.refetch();
+    void incidentsQuery.refetch();
+  };
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Overview"
-        description={`Signed in as ${user?.name ?? 'your account'}. Review your saved monitor inventory and ContractGuard platform readiness.`}
+        description={`Signed in as ${user?.name ?? 'your account'}. Review monitor inventory, analytics, incidents, and platform readiness.`}
         actions={
           <Button
             variant="secondary"
             size="sm"
-            onClick={() => void refetch()}
-            loading={isFetching && !isLoading}
+            onClick={handleRefreshAll}
+            loading={(isFetching || analyticsQuery.isFetching) && !isLoading}
           >
             <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Refresh</span>
@@ -115,22 +137,22 @@ export function OverviewPage() {
 
         <Card className="p-5">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[13px] text-text-muted">Draft monitors</p>
-            <FileEdit className="h-4 w-4 text-warning shrink-0" aria-hidden="true" />
+            <p className="text-[13px] text-text-muted">Active / Draft</p>
+            <Activity className="h-4 w-4 text-success shrink-0" aria-hidden="true" />
           </div>
           <div className="mt-2.5 flex items-baseline gap-2">
             {isLoading ? (
-              <Skeleton className="h-8 w-14" />
+              <Skeleton className="h-8 w-20" />
             ) : isError ? (
               <span className="text-[28px] font-semibold text-text-faint tabular-nums">—</span>
             ) : (
               <span className="text-[28px] font-semibold tracking-[-0.02em] text-text-primary tabular-nums leading-none">
-                {draftCount}
+                {activeCount} <span className="text-[18px] text-text-faint">/</span> {draftCount}
               </span>
             )}
           </div>
           <p className="mt-2 text-[12px] text-text-faint">
-            Saved configurations awaiting future activation
+            Active monitors vs. draft configurations
           </p>
         </Card>
 
@@ -156,6 +178,27 @@ export function OverviewPage() {
         </Card>
       </section>
 
+      {/* Account analytics from GET /analytics/overview (graceful 404 when undeployed) */}
+      <section aria-label="Account analytics" className="space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-[14.5px] font-semibold text-text-primary">
+            Account analytics
+          </h2>
+          <span className="font-mono text-[11.5px] text-text-faint">
+            GET /analytics/overview
+          </span>
+        </div>
+        <AnalyticsMetricsGrid
+          data={analyticsQuery.data}
+          isLoading={analyticsQuery.isLoading}
+          isError={analyticsQuery.isError}
+          error={analyticsQuery.error}
+          endpointHint="GET /analytics/overview"
+          showOpenIncidents
+          onRetry={() => void analyticsQuery.refetch()}
+        />
+      </section>
+
       {/* Contextual status callout when inventory is all drafts */}
       {!isLoading && !isError && allDrafts && (
         <Alert
@@ -172,7 +215,7 @@ export function OverviewPage() {
             </div>
           }
         >
-          Your {totalCount} {totalCount === 1 ? 'monitor is' : 'monitors are'} stored as draft configuration with unknown health. Scheduled execution is not available in the current backend deployment.
+          Your {totalCount} {totalCount === 1 ? 'monitor is' : 'monitors are'} stored as draft configuration with unknown health. Capture and approve a contract baseline on a monitor to activate checks.
         </Alert>
       )}
 
@@ -330,38 +373,91 @@ export function OverviewPage() {
           )}
         </Card>
 
-        {/* Right column: ContractGuard platform health + honest availability note */}
+        {/* Right column: Recent incidents + ContractGuard platform health + API note */}
         <div className="space-y-6">
+          <Card className="overflow-hidden">
+            <CardHeader className="flex flex-row items-center justify-between gap-3">
+              <div>
+                <CardTitle>Recent incidents</CardTitle>
+                <CardDescription>
+                  Deduplicated failures from GET /incidents.
+                </CardDescription>
+              </div>
+              {recentIncidents.length > 0 && (
+                <Button asChild variant="ghost" size="sm">
+                  <Link to="/incidents">View all</Link>
+                </Button>
+              )}
+            </CardHeader>
+            {incidentsQuery.isLoading ? (
+              <div className="p-5 space-y-2.5">
+                <Skeleton className="h-10 w-full" />
+                <Skeleton className="h-10 w-full" />
+              </div>
+            ) : incidentsQuery.isError ? (
+              <CardContent className="pt-4">
+                <EndpointErrorState
+                  error={incidentsQuery.error}
+                  featureName="Incidents"
+                  endpointHint="GET /incidents"
+                  onRetry={() => void incidentsQuery.refetch()}
+                />
+              </CardContent>
+            ) : recentIncidents.length === 0 ? (
+              <CardContent className="py-6 text-[13px] text-text-muted">
+                No incidents recorded yet.
+              </CardContent>
+            ) : (
+              <ul className="divide-y divide-border-subtle">
+                {recentIncidents.map((inc, idx) => {
+                  const incId = getIncidentId(inc);
+                  const code = getIncidentCode(inc);
+                  const path = getIncidentPath(inc);
+                  const lastSeen = getIncidentLastSeenAt(inc);
+                  return (
+                    <li key={incId || `ov-inc-${idx}`}>
+                      <Link
+                        to={incId ? `/incidents/${encodeURIComponent(incId)}` : '/incidents'}
+                        state={incId ? { incidentSnapshot: inc } : undefined}
+                        className="block px-5 py-3 hover:bg-surface-hover/55 transition-colors space-y-1"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[13px] font-medium text-text-primary truncate">
+                            {inc.title ?? code ?? 'Incident'}
+                          </span>
+                          <IncidentStatusBadge status={inc.status} />
+                        </div>
+                        <div className="flex items-center justify-between gap-2 text-[11.5px] text-text-faint">
+                          <span className="font-mono truncate">{path ?? inc.monitorName ?? '—'}</span>
+                          {lastSeen && <span className="shrink-0">{formatRelativeTime(lastSeen)}</span>}
+                        </div>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </Card>
+
           <ServiceHealthPanel />
 
           <Card>
             <CardHeader>
               <div className="flex items-center gap-2">
                 <Info className="h-4 w-4 text-accent shrink-0" aria-hidden="true" />
-                <CardTitle>Platform availability</CardTitle>
+                <CardTitle>API scope</CardTitle>
               </div>
               <CardDescription>
-                What is active in the current API deployment.
+                Aligned with the updated API_DOCUMENTATION.md specification.
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4 text-[13px]">
-              <div className="space-y-1.5">
-                <p className="font-medium text-text-primary">Available now</p>
-                <ul className="space-y-1 text-text-muted list-disc pl-4">
-                  <li>Account registration, sign in, and session checks</li>
-                  <li>Create draft GET monitors with policy thresholds</li>
-                  <li>Store JSON Pointer assertion rules</li>
-                  <li>List, inspect, and archive owned monitors</li>
-                  <li>ContractGuard API and database readiness status</li>
-                </ul>
-              </div>
-
-              <div className="border-t border-border-subtle pt-3.5 space-y-1.5">
-                <p className="font-medium text-text-primary">Planned backend roadmap</p>
-                <p className="text-text-faint leading-relaxed">
-                  Scheduled check execution, contract capture/approval/versioning, violation evidence views, latency history, incidents, monitor edits, and pause/resume controls will appear here once exposed by the backend.
-                </p>
-              </div>
+            <CardContent className="space-y-3 text-[13px]">
+              <p className="text-text-muted leading-relaxed">
+                Auth, monitor lifecycle (edit, activate, pause, resume, manual check), contract capture/approval, check history, incidents, and analytics are wired in the frontend.
+              </p>
+              <p className="text-[12.5px] text-text-faint leading-relaxed">
+                If any new panel shows <code className="font-mono text-[11.5px]">404 NOT_FOUND</code>, redeploy the updated backend release to activate it. Deployment simulator, password reset, refresh tokens, and pagination remain out of scope.
+              </p>
             </CardContent>
           </Card>
         </div>

@@ -4,6 +4,10 @@ import { createAuthRouter } from './modules/auth/auth.routes.js';
 import { createMonitorRouter } from './modules/monitors/monitor.routes.js';
 import { databaseReady } from './config/database.js';
 import { corsMiddleware } from './common/middleware/cors.js';
+import { createContractRouter } from './modules/contracts/contract.routes.js';
+import { createCheckRouter } from './modules/checks/check.routes.js';
+import { createIncidentRouter } from './modules/incidents/incident.routes.js';
+import { createAnalyticsRouter } from './modules/analytics/analytics.routes.js';
 
 export function createApp(jwtSecret = 'development-only-secret-change-me-please', frontendOrigins = 'https://cg.shouriya.tech') {
   const app = express();
@@ -14,6 +18,10 @@ export function createApp(jwtSecret = 'development-only-secret-change-me-please'
 
   app.use('/api/v1/auth', createAuthRouter(jwtSecret));
   app.use('/api/v1/monitors', createMonitorRouter(jwtSecret));
+  app.use('/api/v1', createContractRouter(jwtSecret));
+  app.use('/api/v1', createCheckRouter(jwtSecret));
+  app.use('/api/v1', createIncidentRouter(jwtSecret));
+  app.use('/api/v1', createAnalyticsRouter(jwtSecret));
 
   app.get('/api/v1/health/live', (_req, res) => {
     res.json({ success: true, data: { status: 'alive' } });

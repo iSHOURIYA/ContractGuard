@@ -1,5 +1,6 @@
 import * as React from 'react';
 import {
+  AlertCircle,
   ChevronRight,
   LayoutDashboard,
   LogOut,
@@ -13,7 +14,10 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import { Logo } from '@/components/brand/Logo';
 import { Button } from '@/components/ui/Button';
 import { useAuth } from '@/features/auth/AuthContext';
-import { useMonitorsQuery } from '@/features/monitors/queries';
+import {
+  useIncidentsQuery,
+  useMonitorsQuery,
+} from '@/features/monitors/queries';
 import { cn } from '@/lib/cn';
 import { getInitials } from '@/lib/format';
 
@@ -38,10 +42,34 @@ function getBreadcrumbs(pathname: string): BreadcrumbItem[] {
       { label: 'New monitor' },
     ];
   }
+  if (pathname.endsWith('/edit') && pathname.startsWith('/monitors/')) {
+    return [
+      { label: 'Monitors', to: '/monitors' },
+      { label: 'Edit monitor' },
+    ];
+  }
   if (pathname.startsWith('/monitors/')) {
     return [
       { label: 'Monitors', to: '/monitors' },
       { label: 'Monitor detail' },
+    ];
+  }
+  if (pathname.startsWith('/checks/')) {
+    return [
+      { label: 'Monitors', to: '/monitors' },
+      { label: 'Check investigation' },
+    ];
+  }
+  if (pathname === '/incidents') {
+    return [
+      { label: 'Overview', to: '/dashboard' },
+      { label: 'Incidents' },
+    ];
+  }
+  if (pathname.startsWith('/incidents/')) {
+    return [
+      { label: 'Incidents', to: '/incidents' },
+      { label: 'Incident detail' },
     ];
   }
   if (pathname === '/account') {
@@ -55,9 +83,11 @@ function getBreadcrumbs(pathname: string): BreadcrumbItem[] {
 
 function SidebarContent({
   monitorCount,
+  openIncidentCount,
   onNavigate,
 }: {
   monitorCount: number | undefined;
+  openIncidentCount: number | undefined;
   onNavigate?: () => void;
 }) {
   const { user, logout } = useAuth();
@@ -82,6 +112,14 @@ function SidebarContent({
       end: false,
       icon: Radar,
       count: monitorCount,
+    },
+    {
+      label: 'Incidents',
+      to: '/incidents',
+      end: false,
+      icon: AlertCircle,
+      count: openIncidentCount,
+      alertTone: typeof openIncidentCount === 'number' && openIncidentCount > 0,
     },
   ];
 
@@ -129,7 +167,14 @@ function SidebarContent({
                     <span className="truncate">{item.label}</span>
                   </span>
                   {typeof item.count === 'number' && (
-                    <span className="ml-2 rounded bg-canvas/70 px-1.5 py-0.5 font-mono text-[11px] text-text-muted tabular-nums border border-border-subtle/60">
+                    <span
+                      className={cn(
+                        'ml-2 rounded px-1.5 py-0.5 font-mono text-[11px] tabular-nums border',
+                        'alertTone' in item && item.alertTone
+                          ? 'bg-critical/15 text-critical border-critical/35'
+                          : 'bg-canvas/70 text-text-muted border-border-subtle/60',
+                      )}
+                    >
                       {item.count}
                     </span>
                   )}
@@ -187,6 +232,10 @@ export function AppShell() {
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
   const { data: monitors } = useMonitorsQuery();
+  const { data: incidents } = useIncidentsQuery();
+  const openIncidentCount = incidents
+    ? incidents.filter((inc) => inc.status.toUpperCase() === 'OPEN').length
+    : undefined;
   const breadcrumbs = getBreadcrumbs(location.pathname);
   const showCreateButton = location.pathname !== '/monitors/new';
 
@@ -216,7 +265,10 @@ export function AppShell() {
 
       {/* Desktop persistent sidebar */}
       <aside className="hidden lg:flex lg:w-60 lg:flex-col lg:fixed lg:inset-y-0 lg:left-0 border-r border-border-subtle z-30">
-        <SidebarContent monitorCount={monitors?.length} />
+        <SidebarContent
+          monitorCount={monitors?.length}
+          openIncidentCount={openIncidentCount}
+        />
       </aside>
 
       {/* Mobile slide-over drawer */}
@@ -237,6 +289,7 @@ export function AppShell() {
             </button>
             <SidebarContent
               monitorCount={monitors?.length}
+              openIncidentCount={openIncidentCount}
               onNavigate={() => setMobileMenuOpen(false)}
             />
           </aside>

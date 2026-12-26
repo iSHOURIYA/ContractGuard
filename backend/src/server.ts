@@ -1,6 +1,7 @@
 import { createApp } from './app.js';
 import { loadEnv } from './config/env.js';
 import { connectDatabase } from './config/database.js';
+import { startScheduler } from './infrastructure/scheduler/scheduler.js';
 
 async function start(): Promise<void> {
   const env = loadEnv();
@@ -8,6 +9,7 @@ async function start(): Promise<void> {
   const app = createApp(env.JWT_SECRET, env.FRONTEND_ORIGINS);
   app.listen(env.PORT, '127.0.0.1', () => {
     console.log(`ContractGuard API listening on 127.0.0.1:${env.PORT}`);
+    startScheduler();
   });
 }
 

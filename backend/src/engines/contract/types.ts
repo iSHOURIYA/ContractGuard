@@ -22,7 +22,10 @@ export type ViolationCode =
   | 'LATENCY_EXCEEDED'
   | 'INVALID_JSON'
   | 'REQUEST_TIMEOUT'
-  | 'NETWORK_ERROR';
+  | 'NETWORK_ERROR'
+  | 'RESPONSE_TOO_LARGE';
+
+export type CheckOutcome = 'PASS' | 'WARNING' | 'FAIL' | 'ERROR';
 
 export interface Violation {
   path: string;

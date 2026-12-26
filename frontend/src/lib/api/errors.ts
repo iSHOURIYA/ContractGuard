@@ -36,6 +36,14 @@ export function isApiError(error: unknown): error is ApiError {
   return error instanceof ApiError;
 }
 
+export function isRouteNotDeployedError(error: unknown): boolean {
+  if (!isApiError(error)) return false;
+  return (
+    error.status === 404 &&
+    (error.code === 'NOT_FOUND' || /route not found/i.test(error.message))
+  );
+}
+
 export function formatValidationDetails(details: unknown): string[] {
   if (!Array.isArray(details)) return [];
   const messages: string[] = [];
