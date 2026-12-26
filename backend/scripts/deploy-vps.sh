@@ -114,7 +114,15 @@ wait_for_authenticated_mongo() {
   done
 }
 
-wait_for_mongo
+if [[ -f "${ENV_FILE}" ]]; then
+  # shellcheck disable=SC1090
+  set -a; source "${ENV_FILE}"; set +a
+fi
+if [[ -n "${MONGODB_ADMIN_USER:-}" && -n "${MONGODB_ADMIN_PASSWORD:-}" ]]; then
+  wait_for_authenticated_mongo
+else
+  wait_for_mongo
+fi
 
 if ! grep -Eq '^  authorization: enabled$' "${MONGO_CONFIG}"; then
   log "Initializing the MongoDB replica set"
@@ -145,7 +153,12 @@ EOF
   : "${MONGODB_APP_USER:?Missing MONGODB_APP_USER in ${ENV_FILE}}"
   : "${MONGODB_APP_PASSWORD:?Missing MONGODB_APP_PASSWORD in ${ENV_FILE}}"
 
-  mongosh --quiet --host 127.0.0.1 --eval 'const admin = db.getSiblingDB("admin"); if (!admin.getUser(process.env.MONGODB_ADMIN_USER)) { admin.createUser({ user: process.env.MONGODB_ADMIN_USER, pwd: process.env.MONGODB_ADMIN_PASSWORD, roles: [{ role: "root", db: "admin" }] }); } const app = db.getSiblingDB("contractguard"); if (!app.getUser(process.env.MONGODB_APP_USER)) { app.createUser({ user: process.env.MONGODB_APP_USER, pwd: process.env.MONGODB_APP_PASSWORD, roles: [{ role: "readWrite", db: "contractguard" }] }); }' >/dev/null
+  # A keyFile enables authentication for replica-set members. If this is the
+  # first run, the localhost exception permits creation of exactly one user.
+  if ! mongosh --quiet --host 127.0.0.1 --username "${MONGODB_ADMIN_USER}" --password "${MONGODB_ADMIN_PASSWORD}" --authenticationDatabase admin --eval 'db.adminCommand({ ping: 1 }).ok' >/dev/null 2>&1; then
+    mongosh --quiet --host 127.0.0.1 --eval 'db.getSiblingDB("admin").createUser({ user: process.env.MONGODB_ADMIN_USER, pwd: process.env.MONGODB_ADMIN_PASSWORD, roles: [{ role: "root", db: "admin" }] })' >/dev/null
+  fi
+  mongosh --quiet --host 127.0.0.1 --username "${MONGODB_ADMIN_USER}" --password "${MONGODB_ADMIN_PASSWORD}" --authenticationDatabase admin --eval 'const app = db.getSiblingDB("contractguard"); if (!app.getUser(process.env.MONGODB_APP_USER)) { app.createUser({ user: process.env.MONGODB_APP_USER, pwd: process.env.MONGODB_APP_PASSWORD, roles: [{ role: "readWrite", db: "contractguard" }] }); }' >/dev/null
 
   cat >> "${MONGO_CONFIG}" <<EOF
   authorization: enabled
